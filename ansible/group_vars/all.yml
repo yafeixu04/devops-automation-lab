@@ -1,0 +1,6 @@
+---
+app_port: 8080
+api_port: 5000
+app_image: devops-api:1.0
+nginx_image: nginx:alpine
+restart_policy: unless-stopped

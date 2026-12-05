@@ -1,0 +1,57 @@
+name: DevOps CI Pipeline
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install -r app/requirements.txt
+          pip install pytest
+
+      - name: Run unit tests
+        run: python -m pytest tests/ -v
+
+  integration:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: docker compose config
+
+      - name: Build and deploy containers
+        run: docker compose up -d --build --wait
+
+      - name: Verify application
+        run: |
+          curl --fail http://127.0.0.1:8080/
+          curl --fail http://127.0.0.1:8080/health
+
+      - name: Display container logs
+        if: always()
+        run: docker compose logs
+
+      - name: Cleanup containers
+        if: always()
+        run: docker compose downO
+

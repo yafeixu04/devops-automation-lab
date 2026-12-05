@@ -1,0 +1,55 @@
+---
+- name: Deploy DevOps application
+  hosts: deployment_servers
+
+  vars:
+    project_dir: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Check Docker availability
+      ansible.builtin.command: docker info
+      changed_when: false
+
+    - name: Check Docker Compose availability
+      ansible.builtin.command: docker compose version
+      changed_when: false
+
+    - name: Generate Docker Compose configuration
+      ansible.builtin.template:
+        src: compose.yml.j2
+        dest: "{{ project_dir }}/compose.yml"
+        mode: '0644'
+
+    - name: Generate Nginx configuration
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: "{{ project_dir }}/nginx/default.conf"
+        mode: '0644'
+      register: nginx_config
+
+    - name: Deploy application with Docker Compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ project_dir }}"
+        state: present
+        build: policy
+
+    - name: Reload Nginx when configuration changes
+      ansible.builtin.command:
+        cmd: docker compose exec -T nginx nginx -s reload
+        chdir: "{{ project_dir }}"
+      when: nginx_config.changed
+
+    - name: Verify application health
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/health"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: health_result
+      retries: 5
+      delay: 3
+      until: health_result.status == 200
+
+    - name: Display deployment result
+      ansible.builtin.debug:
+        msg: "Deployment successful: {{ health_result.json.status }}"
