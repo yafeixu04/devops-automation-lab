@@ -42,6 +42,11 @@ jobs:
       - name: Build and deploy containers
         run: docker compose up -d --build --wait
 
+      - name: Validate Prometheus configuration
+        run: |
+          docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
+
       - name: Verify application
         run: |
           curl --fail http://127.0.0.1:8080/
