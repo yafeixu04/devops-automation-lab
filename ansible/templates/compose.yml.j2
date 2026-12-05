@@ -12,6 +12,15 @@ services:
       retries: 3
     networks:
       - backend
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    mem_limit: 256m
+    cpus: 0.5
 
   nginx:
     image: {{ nginx_image }}
