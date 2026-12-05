@@ -53,5 +53,5 @@ jobs:
 
       - name: Cleanup containers
         if: always()
-        run: docker compose downO
+        run: docker compose down
 
