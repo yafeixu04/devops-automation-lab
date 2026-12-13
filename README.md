@@ -81,3 +81,15 @@ docker pull ghcr.io/yafeixu04/devops-automation-lab:latest
 
 This project demonstrates a reproducible single-host DevOps
 environment for development and learning purposes.
+
+
+## AWS EC2 smoke-test results
+
+Validated on an Ubuntu 24.04 EC2 instance using Ansible and Docker Compose.
+
+| Check | Observed result |
+| --- | --- |
+| Ansible deployment | 9 tasks completed, `failed=0`, and the playbook reported `Deployment successful: healthy`. |
+| HTTP through Nginx | `GET /health` returned HTTP 200 and `{"status":"healthy"}` over a temporary inbound rule restricted to the test client. |
+| Monitoring | Grafana Explore returned `1` for `up{job="flask-api"}`, confirming that Grafana could query Prometheus and that the latest Flask scrape succeeded. |
+| Access after the test | After removing the temporary TCP 8080 rule, the direct request timed out and `/health` still returned `healthy` when checked over SSH. |
